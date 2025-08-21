@@ -1,0 +1,83 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>AquaSmart</title>
+    <link rel="stylesheet" href="css/style.css">
+    <link rel="shortcut icon" href="img/main.png" type="image/png">
+    <!--<link rel="shortcut icon" href="../img/main.ico" type="image/x-icon">-->
+    <link href="https://fonts.googleapis.com/css2?family=Dancing+Script:wght@400;700&display=swap" rel="stylesheet">
+    <script src='https://cdnjs.cloudflare.com/ajax/libs/jquery/3.4.1/jquery.min.js'></script>
+    <script src='https://cdnjs.cloudflare.com/ajax/libs/gsap/2.1.3/TweenMax.min.js'></script>
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                       
+</head>
+<body>
+
+    <!-- Container para o fundo animado -->
+    <div id="background-container">
+        <iframe src="./html/background.html" frameborder="0"></iframe>
+    </div>
+
+    <div class="aquario-bg" id="aquario-bg">
+        <header>
+            <h1>AquaSmart</h1>
+        </header>
+        
+        <main>
+            <section id="temp-card">
+                <h2>Temperatura</h2>
+                <div class="temp-display">
+                    <span id="tempValue">--.-</span>
+                    <span>&deg;C</span>
+                </div>
+            </section>
+    
+            <section id="heater-card">
+                <h2>Aquecedor</h2>
+                <label class="switch">
+                    <input type="checkbox" id="heater-toggle">
+                    <span class="slider"></span>
+                </label>
+            </section>
+    
+            <section id="lumen-card">
+                <h2>Iluminação</h2>
+                <label class="switch">
+                    <input type="checkbox" id="lumen-toggle">
+                    <span class="slider"></span>
+                </label>
+            </section>
+            
+            <section id="mensagem-sistema" class="mensagem-sistema">
+                <p id="mensagem">Inicializando...</p>
+            </section>
+
+            <section id="temperature-chart-section" class="temperature-chart-section">
+                <h2>Histórico de Temperatura (10h)</h2>
+                <div class="chart-container">
+                    <canvas id="temperatureChart"></canvas>
+                </div>
+            </section>
+        </main>
+
+        <footer>
+            <div class="footer-content">
+                <a href="https://github.com/Nerd-Programador" target="_blank" class="copyright">
+                    © 2024 Nerd-Programador
+                </a>
+            </div>
+            <a href="./html/setting.html" class="btn-settings">
+                <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="#000" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                    <circle cx="12" cy="12" r="3"></circle>
+                    <path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1 0 2.83 2 2 0 0 1-2.83 0l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-2 2 2 2 0 0 1-2-2v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83 0 2 2 0 0 1 0-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1-2-2 2 2 0 0 1 2-2h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 0-2.83 2 2 0 0 1 2.83 0l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 2-2 2 2 0 0 1 2 2v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 0 2 2 0 0 1 0 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 2 2 2 2 0 0 1-2 2h-.09a1.65 1.65 0 0 0-1.51 1z">
+                    </path>
+                </svg>
+            </a>
+        </footer>
+    </div>
+
+    <script type="module" src="js/main.js"></script>
+
+</body>
+</html>

@@ -1,0 +1,193 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>AquaSmart - Upload de Arquivos</title>
+    <link rel="shortcut icon" href="../img/main.png" type="image/png">
+    <!--<link rel="shortcut icon" href="../img/main.ico" type="image/x-icon">-->
+    <link rel="stylesheet" href="../css/setting.css">
+    <link rel="stylesheet" href="../css/update.css">
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+</head>
+
+<body>
+    <!-- Header com navegação -->
+    <header class="header">
+        <div class="header-content">
+            <div class="header-left">
+                <button class="btn-back" onclick="history.back()" aria-label="Voltar">
+                    <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                        <path d="m12 19-7-7 7-7" />
+                        <path d="M19 12H5" />
+                    </svg>
+                </button>
+                <h1 class="header-title">Upload de Arquivos</h1>
+            </div>
+            <div class="header-right">
+                <button class="btn-profile" onclick="openFileTreeModal()" aria-label="Visualizar arquivos na Flash">
+                    <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                        <path d="M22 19a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h5l2 3h9a2 2 0 0 1 2 2z" />
+                    </svg>
+                </button>
+                <button class="btn-profile" onclick="window.location.reload()" aria-label="Recarregar página">
+                    <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                        <path d="M3 12a9 9 0 0 1 9-9 9.75 9.75 0 0 1 6.74 2.74L21 8" />
+                        <path d="M21 3v5h-5" />
+                        <path d="M21 12a9 9 0 0 1-9 9 9.75 9.75 0 0 1-6.74-2.74L3 16" />
+                        <path d="M3 21v-5h5" />
+                    </svg>
+                </button>
+            </div>
+        </div>
+    </header>
+
+    <!-- Status bar com informações do sistema -->
+    <div class="status-bar">
+        <div class="status-item">
+            <span class="status-label">IP do ESP</span>
+            <span class="status-value" id="ipStatus">Carregando...</span>
+        </div>
+        <div class="status-item">
+            <span class="status-label">Conexão</span>
+            <span class="status-value" id="connStatus">Verificando...</span>
+        </div>
+        <div class="status-item">
+            <span class="status-label">Tempo Ativo</span>
+            <span class="status-value" id="uptimeStatus">Verificando...</span>
+        </div>
+        <div class="status-item">
+            <span class="status-label">Espaço FS</span>
+            <span class="status-value" id="fsStatus">Carregando...</span>
+        </div>
+        <div class="status-item">
+            <span class="status-label">Versão</span>
+            <span class="status-value" id="systemVersion">Carregando...</span>
+        </div>
+    </div>
+
+    <main class="main-content">
+        <!-- Seção de Upload -->
+        <section class="upload-section">
+            <div class="section-header">
+                <div class="section-icon">📁</div>
+                <h2 class="section-title">Upload de Pasta</h2>
+            </div>
+
+            <div class="section-content" style="display: block;">
+                <p style="color: var(--text-secondary); margin-bottom: var(--spacing-lg);">
+                    Selecione a pasta "data" para enviar ao ESP.
+                </p>
+
+                <div class="upload-area" id="uploadArea">
+                    <div class="upload-icon">📂</div>
+                    <h3 style="margin-bottom: var(--spacing-sm);">Arraste uma pasta aqui</h3>
+                    <p style="color: var(--text-secondary); margin-bottom: var(--spacing-lg);">ou</p>
+                    <button type="button" class="btn-upload-primary"
+                        onclick="document.getElementById('folderInput').click()">
+                        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+                            stroke-width="2">
+                            <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4" />
+                            <polyline points="17,8 12,3 7,8" />
+                            <line x1="12" y1="3" x2="12" y2="15" />
+                        </svg>
+                        Selecionar Pasta
+                    </button>
+                    <input type="file" id="folderInput" class="file-input" webkitdirectory directory multiple required>
+                </div>
+
+                <div id="validationMessages" class="validation-errors" style="display: none;">
+                    <strong>Erros de Validação:</strong>
+                    <ul></ul>
+                </div>
+
+                <div id="totalSizeInfo" class="total-size" style="display: none;"></div>
+
+                <div id="fileList" style="display: none;">
+                    <!-- Lista de arquivos será inserida aqui dinamicamente -->
+                </div>
+
+                <div style="display: flex; gap: var(--spacing-md); margin-top: var(--spacing-lg);">
+                    <button type="button" id="uploadButton" class="btn-upload-primary" disabled>
+                        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+                            stroke-width="2">
+                            <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4" />
+                            <polyline points="7,10 12,15 17,10" />
+                            <line x1="12" y1="15" x2="12" y2="3" />
+                        </svg>
+                        Enviar Pasta
+                    </button>
+                    <button type="button" id="cancelButton" class="btn-secondary btn-danger" style="display: none;">
+                        Cancelar Upload
+                    </button>
+                    <button type="button" id="resetButton" class="btn-secondary">
+                        Limpar Seleção
+                    </button>
+                </div>
+
+                <div class="progress-bar" id="progressContainer" style="display: none;">
+                    <div class="progress-fill" id="progressBar" style="width: 0%;"></div>
+                </div>
+
+                <div id="status" class="status-message" style="display: none;"></div>
+            </div>
+        </section>
+    </main>
+
+    <!-- Modal de Árvore de Arquivos -->
+    <div id="fileTreeModal" class="modal">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h2>Arquivos na Flash</h2>
+                <button class="modal-close" onclick="closeFileTreeModal()" aria-label="Fechar modal">
+                    <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                        <line x1="18" y1="6" x2="6" y2="18" />
+                        <line x1="6" y1="6" x2="18" y2="18" />
+                    </svg>
+                </button>
+            </div>
+            <div class="modal-body">
+                <div class="file-tree-controls">
+                    <button class="btn-secondary" onclick="refreshFileTree()" id="refreshBtn">
+                        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+                            stroke-width="2">
+                            <path d="M3 12a9 9 0 0 1 9-9 9.75 9.75 0 0 1 6.74 2.74L21 8" />
+                            <path d="M21 3v5h-5" />
+                            <path d="M21 12a9 9 0 0 1-9 9 9.75 9.75 0 0 1-6.74-2.74L3 16" />
+                            <path d="M3 21v-5h5" />
+                        </svg>
+                        Atualizar
+                    </button>
+                    <button class="btn-secondary" onclick="toggleSimulador()" style="margin-left: auto;">
+                        Alternar Modo
+                    </button>
+                    <div class="file-tree-stats">
+                        <span id="fileCount">0 arquivos</span>
+                        <span id="totalSize">0 Bytes</span>
+                    </div>
+                </div>
+                <div class="file-tree-container">
+                    <div id="fileTreeContent" class="file-tree">
+                        <div class="loading-spinner">
+                            <div class="spinner"></div>
+                            <p>Carregando arquivos...</p>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Toast para notificações -->
+    <div id="toast" class="toast">
+        <div class="toast-content">
+            <div class="toast-message"></div>
+        </div>
+    </div>
+    <script src="../js/update.js"></script>
+</body>
+
+</html>

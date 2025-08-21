@@ -1,0 +1,449 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>AquaSmart - Configurações Avançadas</title>
+    <link rel="shortcut icon" href="../img/main.png" type="image/png">
+    <!--<link rel="shortcut icon" href="../img/main.ico" type="image/x-icon">-->
+    <link rel="stylesheet" href="../css/setting.css">
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+</head>
+
+<body>
+    <!-- Header com navegação melhorada -->
+    <header class="header">
+        <div class="header-content">
+            <div class="header-left">
+                <button class="btn-back" onclick="history.back()" aria-label="Voltar">
+                    <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                        <path d="m12 19-7-7 7-7" />
+                        <path d="M19 12H5" />
+                    </svg>
+                </button>
+                <h1 class="header-title">Configurações</h1>
+            </div>
+            <div class="header-right">
+                <button class="btn-upload" id="uploadBtn" aria-label="Upload de arquivos"
+                    onclick="window.location.href='update.html'">
+                    <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                        <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4" />
+                        <polyline points="7,10 12,15 17,10" />
+                        <line x1="12" y1="15" x2="12" y2="3" />
+                    </svg>
+                </button>
+                <button class="btn-profile" id="profileBtn" aria-label="Perfis de configuração">
+                    <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                        <path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2" />
+                        <circle cx="12" cy="7" r="4" />
+                    </svg>
+                </button>
+                <button class="btn-save-all" id="saveAllBtn" aria-label="Salvar todas as configurações">
+                    <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                        <path d="M19 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11l5 5v11a2 2 0 0 1-2 2z" />
+                        <polyline points="17,21 17,13 7,13 7,21" />
+                        <polyline points="7,3 7,8 15,8" />
+                    </svg>
+                </button>
+            </div>
+        </div>
+    </header>
+
+    <!-- Status bar com informações em tempo real -->
+    <div class="status-bar">
+        <div class="status-item">
+            <span class="status-label">Temperatura Atual</span>
+            <span class="status-value" id="currentTemp">Verificando...</span>
+        </div>
+        <div class="status-item">
+            <span class="status-label">Aquecedor</span>
+            <span class="status-value status-active" id="heaterStatus">Verificando...</span>
+        </div>
+        <div class="status-item">
+            <span class="status-label">Iluminação</span>
+            <span class="status-value" id="lightStatus">Verificando...</span>
+        </div>
+        <div class="status-item">
+            <span class="status-label">Tempo Ativo</span>
+            <span class="status-value" id="uptimeStatus">Verificando...</span>
+        </div>
+    </div>
+
+    <main class="main-content">
+        <!-- Seletor de perfis -->
+        <div class="profile-selector">
+            <label for="profileSelect" class="profile-label">Perfil de Configuração</label>
+            <h6 class="section-subtitle">Funcionalidade em desenvolvimento</h6>
+            <select id="profileSelect" class="profile-select">
+                <option value="custom">Personalizado</option>
+                <option value="tropical">Tropical</option>
+                <option value="coldwater">Água Fria</option>
+                <option value="marine">Marinho</option>
+            </select>
+        </div>
+
+        <form id="settingsForm" class="settings-form">
+            <!-- Seção de Temperatura -->
+            <section class="config-section">
+                <div class="section-header">
+                    <div class="section-icon">🌡️</div>
+                    <h2 class="section-title">Controle de Temperatura</h2>
+                    <button type="button" class="section-toggle" aria-label="Expandir/Recolher seção">
+                        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+                            stroke-width="2">
+                            <polyline points="6,9 12,15 18,9" />
+                        </svg>
+                    </button>
+                </div>
+
+                <div class="section-content">
+                    <div class="form-row">
+                        <div class="form-group">
+                            <label for="tempMin" class="form-label">
+                                Temperatura Mínima
+                                <span class="form-hint">Limite inferior seguro</span>
+                            </label>
+                            <div class="input-group">
+                                <input type="number" id="tempMin" class="form-input" min="15" max="35" step="0.1"
+                                    value="22.0" aria-describedby="tempMinError">
+                                <span class="input-unit">°C</span>
+                            </div>
+                            <div class="form-error" id="tempMinError"></div>
+                        </div>
+
+                        <div class="form-group">
+                            <label for="tempIdeal" class="form-label">
+                                Temperatura Ideal
+                                <span class="form-hint">Temperatura alvo</span>
+                            </label>
+                            <div class="input-group">
+                                <input type="number" id="tempIdeal" class="form-input" min="15" max="35" step="0.1"
+                                    value="25.0" aria-describedby="tempIdealError">
+                                <span class="input-unit">°C</span>
+                            </div>
+                            <div class="form-error" id="tempIdealError"></div>
+                        </div>
+
+                        <div class="form-group">
+                            <label for="tempMax" class="form-label">
+                                Temperatura Máxima
+                                <span class="form-hint">Limite superior seguro</span>
+                            </label>
+                            <div class="input-group">
+                                <input type="number" id="tempMax" class="form-input" min="15" max="35" step="0.1"
+                                    value="28.0" aria-describedby="tempMaxError">
+                                <span class="input-unit">°C</span>
+                            </div>
+                            <div class="form-error" id="tempMaxError"></div>
+                        </div>
+                    </div>
+
+                    <!-- Visualização da faixa de temperatura -->
+                    <div class="temp-range-visual">
+                        <div class="temp-scale">
+                            <div class="temp-marker temp-min" id="tempMinMarker">--°C</div>
+                            <div class="temp-marker temp-ideal" id="tempIdealMarker">--°C</div>
+                            <div class="temp-marker temp-max" id="tempMaxMarker">--°C</div>
+                        </div>
+                        <div class="temp-bar">
+                            <div class="temp-range" id="tempRange"></div>
+                        </div>
+                    </div>
+                </div>
+            </section>
+
+            <!-- Seção do Aquecedor -->
+            <section class="config-section">
+                <div class="section-header">
+                    <div class="section-icon">🔥</div>
+                    <h2 class="section-title">Sistema de Aquecimento</h2>
+                    <button type="button" class="section-toggle" aria-label="Expandir/Recolher seção">
+                        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+                            stroke-width="2">
+                            <polyline points="6,9 12,15 18,9" />
+                        </svg>
+                    </button>
+                </div>
+
+                <div class="section-content">
+                    <div class="form-row">
+                        <div class="form-group">
+                            <label for="heaterMode" class="form-label">Modo de Operação</label>
+                            <select id="heaterMode" class="form-select">
+                                <option value="auto">Automático</option>
+                                <option value="manual">Manual</option>
+                                <option value="schedule">Agendado</option>
+                            </select>
+                        </div>
+                    </div>
+
+                    <!-- Grupo de Agendamento do Aquecedor -->
+                    <div class="schedule-group" id="heaterScheduleGroup" style="display: none;">
+                        <h3 class="schedule-title">Programação Diária do Aquecedor</h3>
+                        <div class="form-row">
+                            <div class="form-group">
+                                <label for="heaterOnTime" class="form-label">Ligar às</label>
+                                <input type="time" id="heaterOnTime" class="form-input" value="08:00">
+                            </div>
+                            <div class="form-group">
+                                <label for="heaterOffTime" class="form-label">Desligar às</label>
+                                <input type="time" id="heaterOffTime" class="form-input" value="18:00">
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Controles manuais -->
+                    <div class="manual-controls">
+                        <button type="button" class="btn-control btn-heater-on" id="heaterOnBtn">
+                            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+                                stroke-width="2">
+                                <polygon points="13,2 3,14 12,14 11,22 21,10 12,10 13,2" />
+                            </svg>
+                            Ligar Aquecedor
+                        </button>
+                        <button type="button" class="btn-control btn-heater-off" id="heaterOffBtn">
+                            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+                                stroke-width="2">
+                                <circle cx="12" cy="12" r="10" />
+                                <path d="M4.93 4.93l14.14 14.14" />
+                            </svg>
+                            Desligar Aquecedor
+                        </button>
+                    </div>
+                </div>
+            </section>
+
+            <!-- Seção de Iluminação -->
+            <section class="config-section">
+                <div class="section-header">
+                    <div class="section-icon">💡</div>
+                    <h2 class="section-title">Sistema de Iluminação</h2>
+                    <button type="button" class="section-toggle" aria-label="Expandir/Recolher seção">
+                        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+                            stroke-width="2">
+                            <polyline points="6,9 12,15 18,9" />
+                        </svg>
+                    </button>
+                </div>
+
+                <div class="section-content">
+                    <div class="form-row">
+                        <div class="form-group">
+                            <label for="lightMode" class="form-label">Modo de Iluminação</label>
+                            <select id="lightMode" class="form-select">
+                                <option value="schedule">Agendado</option>
+                                <option value="manual">Manual</option>
+                                <option value="sunrise">Nascer/Pôr do Sol</option>
+                            </select>
+                        </div>
+                    </div>
+
+                    <!-- Grupo de Localização (para Nascer/Pôr do Sol) -->
+                    <div class="location-group" id="sunriseLocationGroup" style="display: none;">
+                        <h3 class="schedule-title">Configuração de Localização</h3>
+                        <p class="form-hint" style="margin-bottom: 1rem;">
+                            Forneça sua cidade para obter os horários do nascer e pôr do sol.
+                            É necessária uma chave da API OpenWeatherMap configurada no dispositivo.
+                        </p>
+                        <div class="form-row">
+                            <div class="form-group">
+                                <label for="stateSelect" class="form-label">Estado</label>
+                                <select id="stateSelect" class="form-select" onchange="populateCities()">
+                                    <option value="">Selecione o Estado</option>
+                                </select>
+                            </div>
+                            <div class="form-group">
+                                <label for="citySelect" class="form-label">Cidade</label>
+                                <select id="citySelect" class="form-select">
+                                    <option value="">Selecione a Cidade</option>
+                                </select>
+                            </div>
+                        </div>
+                        <div class="form-row" style="margin-top: 1rem;">
+                            <div class="form-group">
+                                <label for="sunriseTime" class="form-label">
+                                    Horário do Nascer do Sol
+                                    <span class="form-hint">Calculado pelo dispositivo</span>
+                                </label>
+                                <input type="text" id="sunriseTime" class="form-input" readonly value="--:--">
+                            </div>
+                            <div class="form-group">
+                                <label for="sunsetTime" class="form-label">
+                                    Horário do Pôr do Sol
+                                    <span class="form-hint">Calculado pelo dispositivo</span>
+                                </label>
+                                <input type="text" id="sunsetTime" class="form-input" readonly value="--:--">
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Agendamento de iluminação -->
+                    <div class="schedule-group" id="lightScheduleGroup">
+                        <h3 class="schedule-title">Programação Diária</h3>
+                        <div class="form-row">
+                            <div class="form-group">
+                                <label for="lightOn" class="form-label">Ligar às</label>
+                                <input type="time" id="lightOn" class="form-input" value="07:00">
+                            </div>
+                            <div class="form-group">
+                                <label for="lightOff" class="form-label">Desligar às</label>
+                                <input type="time" id="lightOff" class="form-input" value="22:00">
+                            </div>
+                        </div>
+
+                        <!-- Timeline visual -->
+                        <div class="light-timeline">
+                            <div class="timeline-bar">
+                                <div class="timeline-active" id="lightTimelineActive"></div>
+                            </div>
+                            <div class="timeline-labels">
+                                <span>00:00</span>
+                                <span>06:00</span>
+                                <span>12:00</span>
+                                <span>18:00</span>
+                                <span>24:00</span>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Controles manuais de luz -->
+                    <div class="manual-controls">
+                        <button type="button" class="btn-control btn-light-on" id="lightOnBtn">
+                            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+                                stroke-width="2">
+                                <circle cx="12" cy="12" r="5" />
+                                <path
+                                    d="M12 1v2M12 21v2M4.22 4.22l1.42 1.42M18.36 18.36l1.42 1.42M1 12h2M21 12h2M4.22 19.78l1.42-1.42M18.36 5.64l1.42-1.42" />
+                            </svg>
+                            Ligar Luz
+                        </button>
+                        <button type="button" class="btn-control btn-light-off" id="lightOffBtn">
+                            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+                                stroke-width="2">
+                                <path
+                                    d="M9 18h6l-1-9H10l-1 9zM12 2a7 7 0 0 1 7 7c0 2.38-1.19 4.47-3 5.74V17a1 1 0 0 1-1 1H9a1 1 0 0 1-1-1v-2.26C6.19 13.47 5 11.38 5 9a7 7 0 0 1 7-7z" />
+                            </svg>
+                            Desligar Luz
+                        </button>
+                    </div>
+                </div>
+            </section>
+
+            <!-- Nova seção: Alertas e Notificações -->
+            <section class="config-section">
+                <div class="section-header">
+                    <div class="section-icon">🔔</div>
+                    <h2 class="section-title">Alertas e Notificações</h2>
+                    <h6 class="section-subtitle">Funcionalidade em desenvolvimento</h6>
+                    <button type="button" class="section-toggle" aria-label="Expandir/Recolher seção">
+                        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+                            stroke-width="2">
+                            <polyline points="6,9 12,15 18,9" />
+                        </svg>
+                    </button>
+                </div>
+
+                <div class="section-content">
+                    <div class="form-row">
+                        <div class="form-group">
+                            <div class="checkbox-group">
+                                <input type="checkbox" id="alertTemp" class="form-checkbox" checked>
+                                <label for="alertTemp" class="checkbox-label">
+                                    Alertas de Temperatura
+                                    <span class="form-hint">Notificar quando fora da faixa ideal</span>
+                                </label>
+                            </div>
+                        </div>
+
+                        <div class="form-group">
+                            <div class="checkbox-group">
+                                <input type="checkbox" id="alertEquipment" class="form-checkbox" checked>
+                                <label for="alertEquipment" class="checkbox-label">
+                                    Falhas de Equipamento
+                                    <span class="form-hint">Notificar problemas com aquecedor/luz</span>
+                                </label>
+                            </div>
+                        </div>
+
+                        <div class="form-group">
+                            <div class="checkbox-group">
+                                <input type="checkbox" id="alertMaintenance" class="form-checkbox">
+                                <label for="alertMaintenance" class="checkbox-label">
+                                    Lembretes de Manutenção
+                                    <span class="form-hint">Limpeza e troca de água</span>
+                                </label>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="form-group">
+                        <label for="notificationEmail" class="form-label">
+                            Email para Notificações
+                            <span class="form-hint">Opcional</span>
+                        </label>
+                        <input type="email" id="notificationEmail" class="form-input" placeholder="seu@email.com">
+                    </div>
+                </div>
+            </section>
+        </form>
+
+        <!-- Botões de ação -->
+        <div class="action-buttons">
+            <button type="button" class="btn-secondary" id="resetBtn">
+                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                    <polyline points="1,4 1,10 7,10" />
+                    <path d="M3.51 15a9 9 0 1 0 2.13-9.36L1 10" />
+                </svg>
+                Restaurar Padrões
+            </button>
+            <button type="button" class="btn-secondary" id="exportBtn">
+                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                    <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4" />
+                    <polyline points="7,10 12,15 17,10" />
+                    <line x1="12" y1="15" x2="12" y2="3" />
+                </svg>
+                Exportar Config
+            </button>
+            <button type="submit" form="settingsForm" class="btn-primary" id="saveBtn">
+                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                    <polyline points="20,6 9,17 4,12" />
+                </svg>
+                Salvar Configurações
+            </button>
+        </div>
+    </main>
+
+    <!-- Modal para perfis -->
+    <div class="modal" id="profileModal">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h3>Gerenciar Perfis</h3>
+                <button class="modal-close" aria-label="Fechar modal">
+                    <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                        <line x1="18" y1="6" x2="6" y2="18" />
+                        <line x1="6" y1="6" x2="18" y2="18" />
+                    </svg>
+                </button>
+            </div>
+            <div class="modal-body">
+                <p>Funcionalidade em desenvolvimento...</p>
+            </div>
+        </div>
+    </div>
+
+    <!-- Toast para notificações -->
+    <div class="toast" id="toast">
+        <div class="toast-content">
+            <div class="toast-icon"></div>
+            <div class="toast-message"></div>
+        </div>
+    </div>
+
+    <script src="../js/listFromCity.js"></script>
+    <script type="module" src=" ../js/setting.js"></script>
+</body>
+
+</html>

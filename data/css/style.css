@@ -1,0 +1,274 @@
+/* Estilos essenciais do seu base.css e reset.css */
+* {
+    margin: 0;
+    padding: 0;
+    box-sizing: border-box;
+    font-family: Arial, sans-serif;
+}
+
+body, html {
+    margin: 0;
+    height: 100%; 
+    width: 100%;
+    overflow-x: hidden;
+    font-family: Arial, sans-serif;
+}
+
+
+.aquario-bg {
+    color: white;
+    text-align: center;
+    transition: filter 0.s ease;
+}
+
+.lumen-on {
+    filter: brightness(1);
+}
+
+.lumen-off {
+    filter: brightness(0.6);
+}
+
+/* Estilos do seu main.css */
+main {
+    display: grid;
+    grid-template-columns: repeat(2, 1fr);
+    gap: 12px;
+    max-width: 400px;
+    width: 100%;
+    padding: 15px;
+    margin: 80px auto 0 auto;
+}
+
+header {
+    position: fixed;
+    top: 0;
+    left: 0;
+    width: 100%;
+    background-color: rgba(26, 32, 44, 0.7);
+    backdrop-filter: blur(5px);
+    padding: 10px;
+    text-align: center;
+    z-index: 1000;
+}
+
+h1 {
+    font-size: 2.5rem;
+    font-family: 'Dancing Script', cursive;
+    background-image: linear-gradient(
+    45deg,
+    #87CEFA,
+    #00FFFF,
+    #00BFFF
+    );
+    background-size: 200% 200%;             /* opcional para dar mais fluidez */
+    -webkit-background-clip: text;
+    -webkit-text-fill-color: transparent;
+    animation: tide 8s ease-in-out infinite;    /* Animação de maré */
+    text-shadow: 2px 2px 4px rgba(255, 255, 255, 0.33);
+}
+
+@keyframes tide {
+    0%, 100% {
+        transform: translateY(0) scale(1);
+    }
+    50% {
+        transform: translateY(-8px) scale(1.02);
+    }
+}
+
+section {
+    background-color: rgba(45, 55, 72, 0.7);
+    padding: 20px;
+    border-radius: 12px;
+    box-shadow: 0 4px 8px rgba(0, 0, 0, 0.5);
+}
+
+section#temp-card {
+    grid-column: span 2;
+}
+
+h2 {
+    font-weight: bold;
+    margin-bottom: 15px;
+    font-size: 1.1rem;
+}
+
+.temp-display {
+    font-size: 2.5rem;
+    font-weight: bold;
+}
+
+.mensagem-sistema {
+    grid-column: span 2;
+    height: 80px;
+    background-color: rgba(0, 0, 0, 0.7);
+    border: 1px dashed rgba(255, 255, 255, 0.4);
+    border-radius: 10px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 10px;
+    color: #ffffffff;
+    font-size: 1rem;
+    text-align: center;
+}
+
+/* Estilo principal do switch */
+.switch { 
+    position: relative;
+    display: inline-block;
+    width: 60px;
+    height: 34px;
+}
+
+.switch input {
+    opacity: 0;
+    width: 0;
+    height: 0;
+}
+
+.slider {
+    position: absolute;
+    cursor: pointer;
+    top: 0;
+    left: 0;
+    right: 0;
+    bottom: 0;
+    background-color: #4a5568;
+    transition: 0.4s;
+    border-radius: 34px;
+}
+
+.slider:before {
+    position: absolute;
+    content: "";
+    height: 26px;
+    width: 26px;
+    left: 4px;
+    bottom: 4px;
+    background-color: #e2e8f0;
+    transition: 0.4s;
+    border-radius: 50%;
+}
+
+input:checked + .slider {
+    background-color: #38b2ac;
+}
+
+input:checked + .slider:before {
+    transform: translateX(26px);
+}
+
+.switch input,
+.switch input:focus,
+.switch input:active,
+.slider,
+.slider:focus,
+.slider:active,
+a {
+    outline: none;
+    -webkit-tap-highlight-color: transparent;
+}
+
+/* Container para o fundo animado */
+#background-container {
+    position: fixed;
+    top: 0;
+    left: 0;
+    width: 100%;
+    height: 100%;
+    z-index: -99;
+    overflow: hidden;
+}
+
+#background-container iframe {
+    width: 100%;
+    height: 100%;
+    border: none;
+}
+
+/* Substitua o footer existente por este */
+footer {
+    position: fixed;
+    bottom: 0;
+    left: 0;
+    width: 100%;
+    background: linear-gradient(to top, rgba(3, 153, 204, 0.7), transparent);
+    backdrop-filter: blur(5px);
+    padding: 15px 20px; /* Aumentei o padding vertical */
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    z-index: 1000;
+    box-sizing: border-box; /* Importante para incluir padding na largura */
+}
+
+/* Adicione este novo seletor para centralizar o texto */
+.footer-content {
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    flex-grow: 1; /* Ocupa todo o espaço disponível */
+}
+
+.copyright {
+    color: #000;
+    font-size: 0.9rem;
+    text-decoration: none;
+    transition: color 0.3s;
+    text-align: center; /* Centraliza o texto */
+    margin: 0 auto; /* Centraliza horizontalmente */
+}
+
+.btn-settings {
+    background: rgba(56, 178, 172, 0.2);
+    border-radius: 50%;
+    width: 36px;
+    height: 36px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    transition: all 0.3s;
+    border: 1px solid rgba(56, 178, 172, 0.4);
+    flex-shrink: 0; /* Impede que o botão diminua */
+}
+
+/* Estilos para a seção do gráfico de temperatura */
+.temperature-chart-section {
+    grid-column: span 2;
+    background-color: rgba(45, 55, 72, 0.7);
+    padding: 20px;
+    border-radius: 12px;
+    box-shadow: 0 4px 8px rgba(0, 0, 0, 0.5);
+}
+
+.chart-container {
+    position: relative;
+    height: 250px;
+    width: 100%;
+    margin-top: 15px;
+}
+
+.temperature-chart-section h2 {
+    color: #e2e8f0;
+    font-size: 1.1rem;
+    font-weight: bold;
+    margin-bottom: 15px;
+    text-align: center;
+}
+
+/* Ajustes responsivos para o gráfico */
+@media (max-width: 480px) {
+    .chart-container {
+        height: 200px;
+    }
+    
+    .temperature-chart-section {
+        padding: 15px;
+    }
+    
+    .temperature-chart-section h2 {
+        font-size: 1rem;
+    }
+}
