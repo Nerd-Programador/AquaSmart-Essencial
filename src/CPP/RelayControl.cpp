@@ -49,12 +49,12 @@ void RelayControl::updateAuto(float currentTemp) {
 
             // Condição de desligamento por tempo
             if (_timeManager->isCountdownExpired(TimerID::HEATER_SAFETY_TIMER)) {
-                Serial.println("[Heater] Ciclo de sustentação de 1h concluído.");
+                //Serial.println("[Heater] Ciclo de sustentação de 1h concluído.");
                 turnOff = true;
             }
             // Condição de desligamento por segurança de temperatura máxima
             else if (currentTemp >= _settings->temperature.max) {
-                Serial.println("[Heater] SEGURANÇA: Temp. máxima atingida durante o ciclo de sustentação.");
+                //Serial.println("[Heater] SEGURANÇA: Temp. máxima atingida durante o ciclo de sustentação.");
                 turnOff = true;
             }
 
@@ -69,8 +69,8 @@ void RelayControl::updateAuto(float currentTemp) {
         if (!_isHeaterInManualOverride && !_timeManager->isCountdownActive(TimerID::HEATER_SAFETY_TIMER)) {
             // Condição para iniciar o ciclo: atingiu temperatura ideal
             if (isHeaterOn() && currentTemp >= _settings->temperature.ideal) {
-                Serial.println("[Heater] SEGURANÇA: Temp. ideal atingida com aquecedor ligado. Iniciando timer de desligamento.");
-                _timeManager->startCountdown(TimerID::HEATER_SAFETY_TIMER, 3600); // 1 hora
+                //Serial.println("[Heater] SEGURANÇA: Temp. ideal atingida com aquecedor ligado. Iniciando timer de desligamento.");
+                //_timeManager->startCountdown(TimerID::HEATER_SAFETY_TIMER, 3600000); // 1 hora
             }
             // Condição para ligar o aquecedor (aquecimento normal)
             else if (currentTemp <= _settings->temperature.min) {
@@ -86,11 +86,11 @@ void RelayControl::updateAuto(float currentTemp) {
             bool turnOff = false;
 
             if (_timeManager->isCountdownExpired(TimerID::HEATER_SAFETY_TIMER)) {
-                Serial.println("[Heater] Ciclo de sustentação de 1h concluído (schedule).");
+                //Serial.println("[Heater] Ciclo de sustentação de 1h concluído (schedule).");
                 turnOff = true;
             }
             else if (currentTemp >= _settings->temperature.max) {
-                Serial.println("[Heater] SEGURANÇA: Temp. máxima atingida durante o ciclo (schedule).");
+                //Serial.println("[Heater] SEGURANÇA: Temp. máxima atingida durante o ciclo (schedule).");
                 turnOff = true;
             }
 
@@ -126,6 +126,16 @@ void RelayControl::updateAuto(float currentTemp) {
         }
     }
 
+    // 🔹 Regras globais de segurança (sempre ativas)
+    // Se o aquecedor está ligado e a temperatura atingiu a ideal, inicia o timer de 1h
+    if (isHeaterOn() 
+        && !_timeManager->isCountdownActive(TimerID::HEATER_SAFETY_TIMER) 
+        && currentTemp >= _settings->temperature.ideal) {
+        _timeManager->startCountdown(TimerID::HEATER_SAFETY_TIMER, 3600000); // 1h
+        if (_connManager) _connManager->sendSystemMessage("⏱ Timer global de segurança iniciado.");
+        //Serial.println(F("⏱ Timer global de segurança iniciado."));
+    }
+
     // =================================================================
     // --- LÓGICA DA ILUMINAÇÃO (Com a regra de descanso) ---
     // =================================================================
@@ -136,7 +146,8 @@ void RelayControl::updateAuto(float currentTemp) {
             lumenShouldBeOn = !isNightTime();
         } else if (_settings->lighting.mode == "sunrise") {
             if (_settings->weather.sunrise > 0 && _settings->weather.sunset > 0) {
-                unsigned long nowEpoch = _timeManager->getLocalEpochTime();
+                //unsigned long nowEpoch = _timeManager->getLocalEpochTime();
+                unsigned long nowEpoch = _timeManager->getEpochTime();
                 if (nowEpoch >= _settings->weather.sunrise && nowEpoch < _settings->weather.sunset) {
                     lumenShouldBeOn = true;
                 }
@@ -146,7 +157,7 @@ void RelayControl::updateAuto(float currentTemp) {
         if (lumenShouldBeOn != _lumenScheduledStateAnterior) {
             if (_isLumenInManualOverride) {
                 _isLumenInManualOverride = false;
-                Serial.println("[Override] Override da iluminação cancelado pelo próximo ciclo do sistema.");
+                //Serial.println("[Override] Override da iluminação cancelado pelo próximo ciclo do sistema.");
                 if (_connManager) _connManager->sendSystemMessage("🔄 Sistema retomou controle da iluminação");
             }
         }
@@ -163,11 +174,11 @@ void RelayControl::updateAuto(float currentTemp) {
     // =================================================================
     // Esta verificação roda por último e sobrepõe TUDO.
     int currentHour = _timeManager->getHour();
-    if (currentHour >= 23 || currentHour < 5) {
+    if (currentHour >= 22/* || currentHour < 5*/) {
         // Se a luz estiver acesa durante o período de descanso...
         if (isLumenOn()) {
             // ...força o desligamento.
-            Serial.println("[SEGURANÇA] Período de descanso obrigatório. Forçando desligamento da iluminação.");
+            //Serial.println("[SEGURANÇA] Período de descanso obrigatório. Forçando desligamento da iluminação.");
             controlLumen(false, TriggerSource::AUTO);
             // Opcional: Enviar uma mensagem ao usuário
             if (_connManager) _connManager->sendSystemMessage("🌙 Hora do descanso. Luz desligada.");
@@ -192,7 +203,7 @@ void RelayControl::controlHeater(bool state, TriggerSource source) {
     // Se a solicitação for MANUAL, ativa override mas com regras mais flexíveis
     if (source != TriggerSource::AUTO) {
         _isHeaterInManualOverride = true;
-        Serial.println("[Override] Aquecedor em modo de override manual.");
+        //Serial.println("[Override] Aquecedor em modo de override manual.");
 
         // REGRA DE SEGURANÇA CRÍTICA: Bloqueia LIGAR apenas em temperaturas PERIGOSAS
         if (state && currentTemp >= (_settings->temperature.max + 2.0)) {
@@ -220,31 +231,27 @@ void RelayControl::controlHeater(bool state, TriggerSource source) {
     _heaterState = state;
     digitalWrite(_heaterPin, _heaterState ? LOW : HIGH);
 
-    // Apenas se o usuário LIGAR manualmente, cancelamos um possível bloqueio
-    if (source == TriggerSource::USER && state) {
-        if (_timeManager->isCountdownActive(TimerID::HEATER_SAFETY_TIMER)) {
-            _timeManager->resetCountdown(TimerID::HEATER_SAFETY_TIMER);
-            if (_connManager) _connManager->sendSystemMessage("🔒 Bloqueio do aquecedor cancelado manualmente.");
+    // Apenas se o usuário ligar manualmente, cancelamos um possível bloqueio
+    if (source == TriggerSource::USER) {
+        if (state) {
+            // Usuário ligou → cancela um possível bloqueio
+            if (_timeManager->isCountdownActive(TimerID::HEATER_SAFETY_TIMER)) {
+                _timeManager->resetCountdown(TimerID::HEATER_SAFETY_TIMER);
+                if (_connManager) _connManager->sendSystemMessage("🔒 Bloqueio do aquecedor cancelado manualmente.");
+            }
+        } else {
+            // Usuário desligou → cancela o timer de segurança
+            if (_timeManager->isCountdownActive(TimerID::HEATER_SAFETY_TIMER)) {
+                _timeManager->resetCountdown(TimerID::HEATER_SAFETY_TIMER);
+                if (_connManager) _connManager->sendSystemMessage("⏹ Timer cancelado pelo usuário.");
+                //Serial.println(F("⏹ Timer de segurança cancelado (heater OFF manual)."));
+            }
         }
     }
 
-    // 🔹 NOVO: Timer de segurança global
-    // Sempre que o aquecedor ligar (manual ou automático) e a temperatura >= ideal, inicia o timer
-    if (state && !_timeManager->isCountdownActive(TimerID::HEATER_SAFETY_TIMER)
-        && currentTemp >= _settings->temperature.ideal) {
-        _timeManager->startCountdown(TimerID::HEATER_SAFETY_TIMER, 3600000); // 1 hora
-        if (_connManager) _connManager->sendSystemMessage("⏱ Timer de segurança do aquecedor iniciado.");
-        Serial.println(F("⏱ Timer de segurança do aquecedor iniciado (global)."));
-    }
-
     // Feedback ao usuário com informação sobre override
-    String msg = "🔥 Heater ";
+    String msg = "🔥 Heate ";
     msg += (_heaterState ? "ligado" : "desligado");
-    if (source == TriggerSource::AUTO) {
-        msg += " (Auto)";
-    } else {
-        msg += " (Manual Override ativo)";
-    }
 
     if (_connManager) _connManager->sendSystemMessage(msg);
     if (_displayManager) _displayManager->showTemporaryMessage(msg);
@@ -258,7 +265,7 @@ void RelayControl::controlLumen(bool state, TriggerSource source) {
 
     if (source != TriggerSource::AUTO) {
         _isLumenInManualOverride = true;
-        Serial.println("[Override] Iluminação em modo de override manual.");
+        //Serial.println("[Override] Iluminação em modo de override manual.");
 
         // Se a solicitação for MANUAL para LIGAR, aplica a regra de horário
         if (state == true) {
@@ -268,7 +275,7 @@ void RelayControl::controlLumen(bool state, TriggerSource source) {
             if (currentHour >= 23 || currentHour < 6) {
                 if (_connManager) _connManager->sendSystemMessage("🌙 Aviso: Horário de descanso");
                 if (_displayManager) _displayManager->showTemporaryMessage("Hora do descanso");
-                Serial.println("[Override] Comando manual bloqueado durante horário de descanso.");
+                //Serial.println("[Override] Comando manual bloqueado durante horário de descanso.");
                 return; // BLOQUEIA
             }
         }
@@ -279,13 +286,8 @@ void RelayControl::controlLumen(bool state, TriggerSource source) {
     digitalWrite(_lumenPin, _lumenState ? LOW : HIGH);
 
     // Feedback ao usuário com informação sobre override
-    String msg = "💡 Luz ";
+    String msg = "💡 Lumen ";
     msg += (_lumenState ? "ligada" : "desligada");
-    if (source == TriggerSource::AUTO) {
-        msg += " (Auto)";
-    } else {
-        msg += " (Manual Override ativo)";
-    }
 
     if (_connManager) _connManager->sendSystemMessage(msg);
     if (_displayManager) _displayManager->showTemporaryMessage(msg, 2000);

@@ -27,19 +27,17 @@ void DisplayManager::update(float temperature, bool heaterOn, bool lumenOn, bool
         // --- SEÇÃO 1: Barra Superior (até o pixel 16) ---
         // PRIORIDADE 1: Se o timer do aquecedor estiver ativo, MOSTRA O TIMER.
         if (!countdownStr.isEmpty()) {
-            _display.setFont(u8g2_font_profont12_tr);
+            _display.setFont(u8g2_font_helvB08_tf);
             _display.setCursor(0, 10);
             
             String timerText = "Timer: " + countdownStr;
-            //int timerTextWidth = _display.getStrWidth(timerText.c_str());
-            //_display.setCursor(SCREEN_WIDTH - timerTextWidth - 2, 10);
             _display.print(timerText);
-        } 
+        }
         // PRIORIDADE 2: Se NÃO houver timer, mostra outras mensagens temporárias.
         else if (_messageText.length() > 0) {
-            _display.setFont(u8g2_font_profont12_tr);
+            _display.setFont(u8g2_font_helvB08_tf);
             _display.setCursor(0, 10);
-            _display.print(_messageText);
+            _display.drawUTF8(0, 10, _messageText.c_str());
         } else {
             // Prioridade 3: Ícone do WiFi, se não houver nada mais importante
             if (wifiConnected) {
@@ -142,8 +140,15 @@ void DisplayManager::drawConnectingScreen() {
     do {
         _display.setFont(u8g2_font_open_iconic_www_2x_t);
         _display.drawGlyph(50, 60, 72); // Ícone de conexão
+
         _display.setFont(u8g2_font_ncenB08_tr);
-        _display.drawStr(0, 30, "Conectando ao WiFi...");
+        _display.drawStr(5, 12, "Conectando ao WiFi...");
+
+        // Mostra o SSID salvo
+        String ssid = WiFi.SSID();
+        if (ssid.length() > 0) {
+            _display.drawUTF8(5, 30, ssid.c_str());
+        }
     } while (_display.nextPage());
 }
 
@@ -221,12 +226,30 @@ void DisplayManager::drawOtaUpdateScreen(int percentage) {
         _display.drawStr(35, 15, "Atualizando...");
         
         // Desenha a barra de progresso
-        _display.drawFrame(10, 30, 108, 12);
+        _display.drawFrame(10, 30, 104, 12);
         _display.drawBox(12, 32, percentage, 8);
 
         String progressStr = String(percentage) + "%";
         _display.drawStr(50, 55, progressStr.c_str());
 
+    } while (_display.nextPage());
+}
+
+// --- Nova tela de erro OTA ---
+void DisplayManager::drawOtaErrorScreen(const String& errorMsg) {
+    _display.firstPage();
+    do {
+        _display.setFont(u8g2_font_open_iconic_all_1x_t); 
+        _display.drawGlyph(15, 10, 280); // Ícone de alerta (⚠)
+
+        _display.setFont(u8g2_font_ncenB08_tr);
+        _display.drawStr(35, 10, "Erro na OTA!");
+
+        // Mensagem dinâmica
+        _display.drawStr(10, 35, errorMsg.c_str());
+
+        _display.setFont(u8g2_font_profont12_tr);
+        _display.drawStr(10, 55, "Reiniciando...");
     } while (_display.nextPage());
 }
 

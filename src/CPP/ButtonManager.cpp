@@ -20,10 +20,10 @@ void ButtonManager::begin() {
 
 void ButtonManager::handle() {
     unsigned long currentMillis = millis();
-
+/*
     static unsigned long lastPrint = 0;
     unsigned long start = micros();
-    
+*/    
     // Leitura direta dos pinos (sem debounce complexo)
     bool resetReading = digitalRead(BTN_RESET);
     bool lumenReading = digitalRead(BTN_LUMEN);
@@ -42,7 +42,7 @@ void ButtonManager::handle() {
             _pressStartTime = currentMillis;
         }
         else if (!_resetModeActive && (currentMillis - _pressStartTime) >= RESET_HOLD_TIME) {
-            Serial.println("[Reset] Modo de reset ativado.");
+            //Serial.println("[Reset] Modo de reset ativado.");
             _displayManager->lockMainScreen(true);
             _displayManager->drawResetConfirmationScreen();
             _awaitingResetConfirmation = true;
@@ -54,7 +54,7 @@ void ButtonManager::handle() {
     else if (_pressStartTime > 0) {
         // Toque rápido detectado
         if (!_resetModeActive) {
-            Serial.println("[Reset] Toque rápido detectado, reiniciando...");
+            //Serial.println("[Reset] Toque rápido detectado, reiniciando...");
             _displayManager->drawRebootScreen();
             delay(1000);
             ESP.restart();
@@ -65,13 +65,13 @@ void ButtonManager::handle() {
     // --- DETECÇÃO IMEDIATA DE BOTÕES LUMEN/HEATER ---
     // Lumen: borda de descida (HIGH -> LOW)
     if (lumenReading == LOW && _lastLumenState == HIGH) {
-        Serial.println("[Botão] Lumen pressionado");
+        //Serial.println("[Botão] Lumen pressionado");
         _relayControl->controlLumen(!_relayControl->isLumenOn(), TriggerSource::USER);
     }
     
     // Heater: borda de descida (HIGH -> LOW)
     if (heaterReading == LOW && _lastHeaterState == HIGH) {
-        Serial.println("[Botão] Heater pressionado");
+        //Serial.println("[Botão] Heater pressionado");
         _relayControl->controlHeater(!_relayControl->isHeaterOn(), TriggerSource::USER);
     }
 
@@ -80,6 +80,7 @@ void ButtonManager::handle() {
     _lastLumenState = lumenReading;
     _lastHeaterState = heaterReading;
 
+    /*
     // Imprime o tempo processamento
     unsigned long duration = micros() - start;
     if (millis() - lastPrint > 1000) {
@@ -87,12 +88,13 @@ void ButtonManager::handle() {
         //Serial.printf("Tempo processamento: %u us\n", duration);
         Serial.printf("Tempo processamento: %lu us\n", duration);
     }
+    */
 }
 
 void ButtonManager::_handleResetConfirmation(bool lumenReading, bool heaterReading) {
     // Botão SIM (Luz): borda de descida
     if (lumenReading == LOW && _lastLumenState == HIGH) {
-        Serial.println("!!! RESET DE FÁBRICA CONFIRMADO !!!");
+        //Serial.println("!!! RESET DE FÁBRICA CONFIRMADO !!!");
         _displayManager->drawFactoryResetScreen();
 
         if (LittleFS.exists("/json/config.json")) {
@@ -107,7 +109,7 @@ void ButtonManager::_handleResetConfirmation(bool lumenReading, bool heaterReadi
 
     // Botão NÃO (Heater): borda de descida
     if (heaterReading == LOW && _lastHeaterState == HIGH) {
-        Serial.println("Reset de fábrica cancelado pelo usuário.");
+        //Serial.println("Reset de fábrica cancelado pelo usuário.");
         _awaitingResetConfirmation = false;
         _resetModeActive = false;
         _displayManager->lockMainScreen(false);
@@ -115,7 +117,7 @@ void ButtonManager::_handleResetConfirmation(bool lumenReading, bool heaterReadi
 
     // Timeout
     if (millis() - _resetConfirmationStartTime > CONFIRM_TIMEOUT) {
-        Serial.println("Timeout da confirmação de reset. Reiniciando...");
+        //Serial.println("Timeout da confirmação de reset. Reiniciando...");
         ESP.restart();
     }
 

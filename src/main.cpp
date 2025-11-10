@@ -16,8 +16,8 @@
 Settings settings;
 
 // --- Variáveis Globais ---
-unsigned long previousMillis = 0;
-unsigned long previousHistoryMillis = 0;
+//unsigned long previousMillis = 0;
+//unsigned long previousHistoryMillis = 0;
 int lastLoggedHour = -1;
 
 // --- Instâncias de Objetos ---
@@ -38,45 +38,76 @@ void loadDefaultConfiguration();
 
 void setup() {
   Serial.begin(115200);
-  delay(100); // Aguarda a serial estabilizar
+  delay(100); 
   Serial.println("\n\nIniciando AquaSmart-Essencial...");
 
   if (!LittleFS.begin()) {
     Serial.println("Falha ao montar o LittleFS.");
   }
 
+  // 1. CARREGAR CONFIGURAÇÕES (VITAL)
+  // Esta função agora é a mais importante.
+  // Ela DEVE carregar 'settings' com os valores do LittleFS
+  // ou, se falhar, carregar com os valores Padrão de fábrica.
   loadConfiguration();
 
-  // --- Início das classes ---
+  // 2. INICIAR MÓDULOS ESSENCIAIS (VITAL)
+  // Estes módulos não podem depender de Wi-Fi para iniciar.
   displayManager.begin(&connManager);
   buttonManager.begin();
   tempSensor.begin();
+  
+  // <-- MUDANÇA: 'timeManager' iniciado aqui, fora do bloco 'if'.
+  // Ele deve ser capaz de funcionar (para 'millis()'-based timers)
+  // mesmo sem uma sincronização NTP.
+  timeManager.begin(); 
 
-  if (connManager.begin(&displayManager)) {
-    timeManager.begin();
-    connManager.beginServer();
-    otaManager.begin(&displayManager);
-  }
-
-  // --- Injeção de Dependências ---
+  // <-- MUDANÇA: 'relayControl' iniciado aqui.
+  // Agora ele tem o 'timeManager' e as 'settings' (Padrão ou Custom)
+  // e pode começar a trabalhar IMEDIATAMENTE.
   relayControl.begin(&tempSensor, &connManager, &settings, &timeManager, &displayManager);
+
+  // 3. INICIAR MÓDULOS DE CONECTIVIDADE (SEGUNDO PLANO)
+  // Injeção de dependências para o connManager
   connManager.setRelayControl(&relayControl);
   connManager.setSettings(&settings);
   connManager.setTimeManager(&timeManager);
   connManager.setWeatherManager(&weatherManager);
+  
+  // <-- MUDANÇA: O 'if' foi removido.
+  // 'connManager.begin()' agora NÃO PODE ser bloqueante.
+  // Ele deve apenas iniciar o processo (ex: WiFiManager em modo AP+STA)
+  // e o 'connManager.handle()' no loop cuidará do resto.
+  connManager.begin(&displayManager);
+
+  // <-- MUDANÇA: 'otaManager' iniciado fora do 'if'.
+  // O 'otaManager.handle()' no loop deve verificar o status do Wi-Fi
+  // antes de tentar qualquer coisa.
+  otaManager.begin(&displayManager);
+  
   weatherManager.begin(&settings);
 
   Serial.println("Setup concluído. O sistema está em execução.");
+  // Neste ponto, o relayControl já está monitorando a temperatura
+  // usando as configurações Padrão ou Personalizadas.
 }
 
 void loop() {
   // 1. Funções de resposta rápida (rodam a cada ciclo)
+  
+  // <-- MUDANÇA: connManager.handle() agora é responsável por
+  // gerenciar o estado do WiFiManager e iniciar os servidores
+  // (WebServer, WebSockets) assim que a conexão for estabelecida.
   connManager.handle();
+  
   buttonManager.handle();
   otaManager.handle();
+  
+  // <-- MUDANÇA: timeManager.update() agora também é responsável
+  // por tentar sincronizar o NTP periodicamente, SE o Wi-Fi estiver conectado.
   timeManager.update();
 
-  // 2. Bloco de Funções Periódicas
+  // 2. Bloco de Funções Periódicas (A ROTINA VITAL)
   static unsigned long previousMillis = 0;
   if (millis() - previousMillis >= UPDATE_INTERVAL) {
     previousMillis = millis();
@@ -86,21 +117,29 @@ void loop() {
     if (tempOptional.has_value()) {
       float currentTemp = tempOptional.value();
 
-      // Lógica de controle principal
+      // Lógica de controle principal (SEMPRE RODA)
       relayControl.updateAuto(currentTemp);
 
       // Atualização de status
       bool heaterStatus = relayControl.isHeaterOn();
       bool lumenStatus = relayControl.isLumenOn();
+      
+      // <-- MUDANÇA: Esta variável é a chave para o DisplayManager
       bool isConnected = (WiFi.status() == WL_CONNECTED);
 
-      // Pede a string do tempo restante ao TimeManager
-      String countdownStr = timeManager.getCountdownString(TimerID::HEATER_SAFETY_TIMER);
+      String countdownStr = "";
+      if (timeManager.isCountdownActive(TimerID::HEATER_SAFETY_TIMER)) {
+          countdownStr = timeManager.getCountdownString(TimerID::HEATER_SAFETY_TIMER);
+      }
       
+      // Envia status para a Web (só funciona se houver clientes conectados)
       connManager.sendStatus(currentTemp, heaterStatus, lumenStatus, countdownStr);
       
-      // Passa a nova string para o DisplayManager apenas se não estiver no modo reset
-      if (!buttonManager.isResetModeActive()) {  
+      // Atualiza o Display
+      if (!buttonManager.isResetModeActive()) {
+          // <-- MUDANÇA: O DisplayManager agora recebe 'isConnected'.
+          // É RESPONSABILIDADE DELE implementar a lógica de 
+          // alternar a tela (40s/20s) se 'isConnected' for 'false'.
           displayManager.update(currentTemp, heaterStatus, lumenStatus, isConnected, countdownStr);
       }
       
@@ -109,44 +148,35 @@ void loop() {
           logTemperatureHistory(currentTemp);
       }
     } else {
-      Serial.println("Loop principal: Falha no sensor!");
+      // Falha no sensor (Rotina de Segurança)
       connManager.sendSystemMessage("ERRO: Falha na leitura do sensor!");
-      relayControl.controlHeater(false, TriggerSource::AUTO);
-      relayControl.controlLumen(false, TriggerSource::AUTO);
+      relayControl.controlHeater(false, TriggerSource::AUTO); // Desliga aquecedor
+      relayControl.controlLumen(false, TriggerSource::AUTO); // Desliga luz
     }
   }
 
-  // 3. Bloco para atualizar dados do Clima (uma vez por dia, à 01h, com retentativas)
-  static int lastWeatherUpdateDay = -1;      // Guarda o dia da última atualização bem-sucedida
-  static unsigned long lastRetryAttempt = 0; // Guarda o tempo da última tentativa de atualização
-  const long RETRY_INTERVAL = 60000;         // Intervalo de retentativa: 1 minuto
+  // 3. Bloco para atualizar dados do Clima (só roda com Wi-Fi e NTP)
+  static int lastWeatherUpdateDay = -1;
+  static unsigned long lastRetryAttempt = 0;
+  const long RETRY_INTERVAL = 60000; 
 
-  // Condições para rodar: WiFi conectado e relógio sincronizado
+  // Esta lógica já estava correta, pois checa o Wi-Fi.
   if ((WiFi.status() == WL_CONNECTED) && (timeManager.getEpochTime() > 0)) {
   
-    // Pega a hora e o dia atuais
     int currentHour = timeManager.getHour();
     time_t now = timeManager.getEpochTime();
     struct tm * timeinfo;
     timeinfo = localtime(&now);
     int currentDay = timeinfo->tm_mday;
 
-    // VERIFICAÇÃO PRINCIPAL: A atualização para o dia de hoje já foi concluída?
     if (currentDay != lastWeatherUpdateDay) {
-
-      // CONDIÇÃO DE JANELA DE ATUALIZAÇÃO: Estamos na hora certa (01h)?
-      // E já passou 1 minuto desde a última tentativa?
       if (currentHour == 1 && (millis() - lastRetryAttempt > RETRY_INTERVAL)) {
         Serial.println("[Weather] Tentando atualizar dados de nascer/pôr do sol...");
-        // Tenta atualizar os dados de nascer/pôr do sol
         if (weatherManager.updateSunriseSunset()) {
           Serial.println("[Weather] ✅ Dados de nascer/pôr do sol atualizados para hoje.");
-          // Se teve sucesso, marca que a atualização de hoje foi feita e não tenta mais.
           lastWeatherUpdateDay = currentDay;
         } else {
           Serial.println("[Weather] ❌ Falha ao atualizar. Tentando novamente em 1 minuto.");
-          // Se falhou, apenas atualiza o timestamp da última tentativa.
-          // Não atualiza 'lastWeatherUpdateDay', forçando uma nova tentativa no próximo ciclo.
           lastRetryAttempt = millis();
         }
       }
@@ -162,17 +192,18 @@ void logTemperatureHistory(float temp) {
     const size_t MAX_FILE_SIZE = 512; // 512 KB
 
     if (ESP.getFreeHeap() < 4096) {
-        Serial.printf("[History] ❌ Memória baixa (%u bytes), pulando registro.\n", ESP.getFreeHeap());
+        //Serial.printf("[History] ❌ Memória baixa (%u bytes), pulando registro.\n", ESP.getFreeHeap());
         return;
     }
 
-    unsigned long currentTime = timeManager.getLocalEpochTime();
+    //unsigned long currentTime = timeManager.getLocalEpochTime();
+    unsigned long currentTime = timeManager.getEpochTime();
     if (currentTime == 0) {
-        Serial.println("[History] ❌ NTP não sincronizado, ignorando registro.");
+        //Serial.println("[History] ❌ NTP não sincronizado, ignorando registro.");
         return;
     }
-    if (isnan(temp) || temp < -50 || temp > 100) {
-        Serial.println("[History] ❌ Temperatura inválida ignorada.");
+    if (isnan(temp) || temp < -01 || temp > 50) {
+        //Serial.println("[History] ❌ Temperatura inválida ignorada.");
         return;
     }
 
@@ -188,7 +219,7 @@ void logTemperatureHistory(float temp) {
     if (file) {
         DeserializationError error = deserializeJson(doc, file);
         if (error) {
-            Serial.printf("[History] ⚠️ Arquivo corrompido (%s), recriando.\n", error.c_str());
+            //Serial.printf("[History] ⚠️ Arquivo corrompido (%s), recriando.\n", error.c_str());
             doc.clear();
         }
         file.close();
@@ -207,7 +238,7 @@ void logTemperatureHistory(float temp) {
     // Adiciona novo ponto
     JsonObject newPoint = array.add<JsonObject>();
     if (newPoint.isNull()) {
-        Serial.println("[History] ❌ Falha ao criar novo ponto.");
+        //Serial.println("[History] ❌ Falha ao criar novo ponto.");
         return;
     }
     newPoint["time"] = currentTime;
@@ -216,13 +247,13 @@ void logTemperatureHistory(float temp) {
     // Salva no arquivo
     File writeFile = LittleFS.open(historyFile, "w");
     if (!writeFile) {
-        Serial.println("[History] ❌ Falha ao abrir para escrita.");
+        //Serial.println("[History] ❌ Falha ao abrir para escrita.");
         return;
     }
-    size_t bytesWritten = serializeJson(doc, writeFile);
+    //size_t bytesWritten = serializeJson(doc, writeFile);
     writeFile.close();
 
-    Serial.printf("[History] ✅ %.1f°C salva (%u bytes)\n", temp, bytesWritten);
+    //Serial.printf("[History] ✅ %.1f°C salva (%u bytes)\n", temp, bytesWritten);
 }
 
 // --- Implementação das Funções de Configuração ---
@@ -230,11 +261,11 @@ void loadConfiguration() {
   if (LittleFS.exists("/json/config.json")) {
     File configFile = LittleFS.open("/json/config.json", "r");
     if (configFile) {
-      Serial.println("Lendo config.json...");
+      //Serial.println("Lendo config.json...");
       JsonDocument doc;
       DeserializationError error = deserializeJson(doc, configFile);
       if (error) {
-        Serial.println("Falha ao ler o arquivo, usando padrões.");
+        //Serial.println("Falha ao ler o arquivo, usando padrões.");
       } else {
         // Carregando valores com verificação para todos os campos String
         if (!doc["profile"].isNull()) settings.profile = doc["profile"].as<String>();
@@ -277,12 +308,12 @@ void loadConfiguration() {
             settings.weather.sunset = doc["weather"]["sunset"] | 0;
         }
 
-        Serial.println("Configuração personalizada carregada.");
+        //Serial.println("Configuração personalizada carregada.");
       }
       configFile.close();
     }
   } else {
-    Serial.println("config.json não encontrado. Criando e salvando padrão...");
+    //Serial.println("config.json não encontrado. Criando e salvando padrão...");
     saveConfiguration();
   }
 }
@@ -292,16 +323,16 @@ void saveConfiguration() {
   const char* configDir = "/json";
   if (!LittleFS.exists(configDir)) {
       if (LittleFS.mkdir(configDir)) {
-          Serial.println("Diretório '/json' criado com sucesso.");
+          //Serial.println("Diretório '/json' criado com sucesso.");
       } else {
-          Serial.println("Falha ao criar o diretório '/json'.");
+          //Serial.println("Falha ao criar o diretório '/json'.");
           return;
       }
   }
 
   File configFile = LittleFS.open("/json/config.json", "w");
   if (!configFile) {
-    Serial.println("Falha ao criar o arquivo de configuração para escrita.");
+    //Serial.println("Falha ao criar o arquivo de configuração para escrita.");
     return;
   }
 
@@ -342,11 +373,13 @@ void saveConfiguration() {
   doc["alerts"]["on_equipment"] = settings.alerts.on_equipment;
   doc["alerts"]["email"] = settings.alerts.email;
 
+/*
   if (serializeJson(doc, configFile) == 0) {
     Serial.println("Falha ao escrever no arquivo de configuração.");
   } else {
     Serial.println("Configuração salva com sucesso.");
   }
+*/
   configFile.close();
 }
 
@@ -382,5 +415,5 @@ void loadDefaultConfiguration() {
     settings.weather.sunrise = 0;
     settings.weather.sunset = 0;
 
-    Serial.println("[Config] Configuracoes padrao carregadas na memoria.");
+    //Serial.println("[Config] Configuracoes padrao carregadas na memoria.");
 }

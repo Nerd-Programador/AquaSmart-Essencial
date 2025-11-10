@@ -31,6 +31,7 @@ public:
     void drawRebootScreen();
     void drawResetConfirmationScreen();
     void drawOtaUpdateScreen(int percentage);
+    void drawOtaErrorScreen(const String& errorMsg);
     void drawConfigPortalScreen();
 
 private:

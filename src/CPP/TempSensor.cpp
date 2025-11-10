@@ -29,7 +29,7 @@ std::optional<float> TempSensor::getTemperature() {
 
     if (temp == DEVICE_DISCONNECTED_C) {
         _connected = false;
-        Serial.println("Erro: Não foi possível ler o sensor!");
+        //Serial.println("Erro: Não foi possível ler o sensor!");
         // Em caso de erro, retorna um opcional VAZIO
         return std::nullopt;
     }

@@ -1,29 +1,9 @@
 #include "ConnectionManager.h"
 #include "RelayControl.h" 
+#include "Page404.h"
 #include <functional> // Necessário para std::bind
 #include <LittleFS.h>
 #include <ESP8266HTTPUpdateServer.h>
-
-// Armazena o HTML da página 404 na memória Flash para economizar RAM
-const char PAGE_404[] PROGMEM = R"=====(
-<!DOCTYPE html>
-<html lang="pt-BR">
-<head>
-    <meta charset="UTF-8">
-    <title>404 - Nao Encontrado</title>
-    <style>
-        body { background-color: #1a202c; color: #a0aec0; font-family: Arial, sans-serif; text-align: center; padding-top: 50px; }
-        h1 { color: #e53e3e; }
-        a { color: #38b2ac; }
-    </style>
-</head>
-<body>
-    <h1>404 - Página Não Encontrada</h1>
-    <p>O recurso que você procura não foi encontrado no servidor.</p>
-    <p><a href="/">Voltar ao Painel Principal</a></p>
-</body>
-</html>
-)=====";
 
 // Adicione o protótipo da função saveConfiguration que está no main.cpp
 void saveConfiguration();
@@ -51,22 +31,29 @@ bool ConnectionManager::begin(DisplayManager* display) {
 
     // Mostra instruções no display
     if (_displayManager) _displayManager->drawConnectingScreen();
+    
+    // Callback quando entra em modo AP
+    wm.setAPCallback([this](WiFiManager* wm) {
+        if (_displayManager) {
+            _displayManager->drawConfigPortalScreen();
+        }
+    });
 
     if (!wm.autoConnect("AquaSmart-Setup")) {
-        Serial.println("Falha ao conectar.");
+        //Serial.println("Falha ao conectar.");
         if (_displayManager) _displayManager->drawFailedConnectionScreen();
         unsigned long startTime = millis();
         while (millis() - startTime < 5000) {}
         ESP.restart();
         return false;
     }
-
+/*
     Serial.println("Conectado com sucesso à rede Wi-Fi!");
     Serial.print("Endereço IP: ");
     Serial.println(WiFi.localIP());
-
+*/
     if (MDNS.begin("aquasmart")) {
-        Serial.println("Servidor mDNS iniciado. Acesse em http://aquasmart.local");
+        //Serial.println("Servidor mDNS iniciado. Acesse em http://aquasmart.local");
         MDNS.addService("http", "tcp", 80);
     }
 
@@ -79,7 +66,7 @@ bool ConnectionManager::begin(DisplayManager* display) {
 
 bool createDirectories(String path) {
     if (LittleFS.exists(path)) {
-        Serial.printf("Diretório já existe: %s\n", path.c_str());
+        //Serial.printf("Diretório já existe: %s\n", path.c_str());
         return true; // Diretório já existe
     }
 
@@ -93,10 +80,10 @@ bool createDirectories(String path) {
 
         if (!LittleFS.exists(currentPath)) {
             if (!LittleFS.mkdir(currentPath)) {
-                Serial.printf("Falha ao criar o diretório: %s\n", currentPath.c_str());
+                //Serial.printf("Falha ao criar o diretório: %s\n", currentPath.c_str());
                 return false; // Falha ao criar o diretório
             } else {
-                Serial.printf("Diretório criado: %s\n", currentPath.c_str());
+                //Serial.printf("Diretório criado: %s\n", currentPath.c_str());
             }
         }
     }
@@ -120,14 +107,14 @@ void ConnectionManager::_handleFileUpload() {
             _currentUploadPath = "/" + upload.filename;
         }
 
-        Serial.printf("[UPLOAD] Caminho alvo: %s\n", _currentUploadPath.c_str());
+        //Serial.printf("[UPLOAD] Caminho alvo: %s\n", _currentUploadPath.c_str());
 
         // Garante que os diretórios necessários existem
         int lastSlash = _currentUploadPath.lastIndexOf('/');
         if (lastSlash > 0) {
             String dirPath = _currentUploadPath.substring(0, lastSlash);
             if (!createDirectories(dirPath)) {
-                Serial.printf("[ERRO] Falha ao criar diretório: %s\n", dirPath.c_str());
+                //Serial.printf("[ERRO] Falha ao criar diretório: %s\n", dirPath.c_str());
                 return;
             }
         }
@@ -135,21 +122,21 @@ void ConnectionManager::_handleFileUpload() {
         // Abre o arquivo para escrita
         _uploadFile = LittleFS.open(_currentUploadPath, "w");
         if (!_uploadFile) {
-            Serial.printf("[ERRO] Não foi possível abrir o arquivo: %s\n", _currentUploadPath.c_str());
+            //Serial.printf("[ERRO] Não foi possível abrir o arquivo: %s\n", _currentUploadPath.c_str());
         }
     } 
     else if (upload.status == UPLOAD_FILE_WRITE) {
         if (_uploadFile) {
             size_t bytesWritten = _uploadFile.write(upload.buf, upload.currentSize);
             if (bytesWritten != upload.currentSize) {
-                Serial.printf("[ERRO] Escrita incompleta! Esperado: %d, Escrito: %d\n", upload.currentSize, bytesWritten);
+                //Serial.printf("[ERRO] Escrita incompleta! Esperado: %d, Escrito: %d\n", upload.currentSize, bytesWritten);
             }
         }
     } 
     else if (upload.status == UPLOAD_FILE_END) {
         if (_uploadFile) {
             _uploadFile.close();
-            Serial.printf("[UPLOAD] Concluído: %s (%u bytes)\n", _currentUploadPath.c_str(), upload.totalSize);
+            //Serial.printf("[UPLOAD] Concluído: %s (%u bytes)\n", _currentUploadPath.c_str(), upload.totalSize);
         }
     }
 }
@@ -175,7 +162,7 @@ void listFilesRecursive(JsonArray& array, const char* path) {
 
 void ConnectionManager::beginServer() {
     if(!LittleFS.begin()){
-        Serial.println("Falha ao montar o LittleFS.");
+        //Serial.println("Falha ao montar o LittleFS.");
         return;
     }
 
@@ -250,8 +237,8 @@ void ConnectionManager::beginServer() {
     _server.on("/version", HTTP_GET, [this]() {
     JsonDocument doc; // Cria um documento JSON
     // Adiciona os campos
-    doc["version"] = "v1.2.0";
-    doc["build"] = "19-08-2025";
+    doc["version"] = "v1.2.2";
+    doc["build"] = "24-08-2025";
     doc["hardware"] = "ESP8266";
     // Converte o documento para uma String
     String jsonString;
@@ -272,8 +259,8 @@ void ConnectionManager::beginServer() {
         DeserializationError error = deserializeJson(doc, _server.arg("plain"));
 
         if (error) {
-            Serial.print("Falha ao analisar JSON de config: ");
-            Serial.println(error.c_str());
+            //Serial.print("Falha ao analisar JSON de config: ");
+            //Serial.println(error.c_str());
             _server.send(500, "text/plain", "JSON invalido");
             return;
         }
@@ -317,19 +304,19 @@ void ConnectionManager::beginServer() {
 
     // --- ENDPOINT PARA RESTAURAR AS CONFIGURAÇÕES PADRÃO ---
     _server.on("/reset_settings", HTTP_POST, [this](){
-        Serial.println("[HTTP] Recebido POST /reset_settings");
+        //Serial.println("[HTTP] Recebido POST /reset_settings");
         // Chama a função global para carregar as configurações padrão
         // e salvar no LittleFS (isso deve ser implementado no main.cpp)
         loadConfiguration();
         saveConfiguration();
 
         _server.send(200, "text/plain", "Configuracoes restauradas para o padrao!");
-        Serial.println("[HTTP] Configuracoes restauradas para o padrao.");
+        //Serial.println("[HTTP] Configuracoes restauradas para o padrao.");
     });
 
     // --- ENDPOINT PARA EXPORTAR AS CONFIGURAÇÕES (DOWNLOAD) ---
     _server.on("/download_config", HTTP_GET, [this](){
-        Serial.println("[HTTP] Recebido GET /download_config");
+        //Serial.println("[HTTP] Recebido GET /download_config");
         const char* configFilePath = "/json/config.json";
         if (LittleFS.exists(configFilePath)) {
             File configFile = LittleFS.open(configFilePath, "r");
@@ -337,10 +324,10 @@ void ConnectionManager::beginServer() {
             _server.sendHeader("Content-Disposition", "attachment; filename=aquasmart_config.json");
             _server.streamFile(configFile, "application/json");
             configFile.close();
-            Serial.println("[HTTP] aquasmart_config.json enviado para download.");
+            //Serial.println("[HTTP] aquasmart_config.json enviado para download.");
         } else {
             _server.send(404, "text/plain", "Arquivo de configuracao nao encontrado.");
-            Serial.println("[HTTP] Arquivo de configuracao nao encontrado para download.");
+            //Serial.println("[HTTP] Arquivo de configuracao nao encontrado para download.");
         }
     });
 
@@ -392,13 +379,13 @@ void ConnectionManager::beginServer() {
             file.close();
         } else {
             // Se não existe, envia nossa página de erro 404
-            Serial.printf("ARQUIVO NAO ENCONTRADO: %s\n", path.c_str());
+            //Serial.printf("ARQUIVO NAO ENCONTRADO: %s\n", path.c_str());
             _server.send_P(404, "text/html", PAGE_404);
         }
     });
 
     _server.begin();
-    Serial.println("Servidor HTTP e WebSocket iniciados (com suporte a upload de arquivos).");
+    //Serial.println("Servidor HTTP e WebSocket iniciados (com suporte a upload de arquivos).");
 }
 
 void ConnectionManager::setRelayControl(RelayControl* relayCtrl) {
@@ -431,11 +418,11 @@ void ConnectionManager::sendStatus(float temp, bool heaterState, bool lumenState
 void ConnectionManager::_webSocketEvent(uint8_t num, WStype_t type, uint8_t * payload, size_t length) {
     switch(type) {
         case WStype_DISCONNECTED:
-            Serial.printf("[%u] Cliente desconectado!\n", num);
+            //Serial.printf("[%u] Cliente desconectado!\n", num);
             break;
         case WStype_CONNECTED: {
-            IPAddress ip = _webSocket.remoteIP(num);
-            Serial.printf("[%u] Cliente conectado do IP %d.%d.%d.%d\n", num, ip[0], ip[1], ip[2], ip[3]);
+            //IPAddress ip = _webSocket.remoteIP(num);
+            //Serial.printf("[%u] Cliente conectado do IP %d.%d.%d.%d\n", num, ip[0], ip[1], ip[2], ip[3]);
             sendSystemMessage("Bem-vindo ao AquaSmart!");
             // Pede o status assim que o cliente conecta
             if (_relayControl) {
@@ -472,10 +459,10 @@ void ConnectionManager::_webSocketEvent(uint8_t num, WStype_t type, uint8_t * pa
 
         // CASOS ADICIONADOS PARA REMOVER O AVISO
         case WStype_PING:
-            Serial.printf("[%u] Recebeu PING!\n", num);
+            //Serial.printf("[%u] Recebeu PING!\n", num);
             break;
         case WStype_PONG:
-            Serial.printf("[%u] Recebeu PONG!\n", num);
+            //Serial.printf("[%u] Recebeu PONG!\n", num);
             break;
             
         // Os outros tipos não precisam de tratamento especial

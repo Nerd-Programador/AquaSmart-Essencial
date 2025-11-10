@@ -31,7 +31,7 @@ unsigned long TimeManager::getEpochTime() {
     return _timeClient.getEpochTime();
 }
 
-unsigned long TimeManager::getLocalEpochTime() {
+/*unsigned long TimeManager::getLocalEpochTime() {
     return _timeClient.getEpochTime(); // Já inclui o offset -3 horas
 }
 
@@ -45,7 +45,7 @@ int TimeManager::getLocalMinute() {
 
 String TimeManager::getLocalFormattedTime() {
     return _timeClient.getFormattedTime(); // Já inclui o offset
-}
+}*/
 
 bool TimeManager::shouldLogNewHour() {
     if (_timeClient.getEpochTime() == 0) {
@@ -65,16 +65,19 @@ bool TimeManager::shouldLogNewHour() {
 
 // --- Implementação dos Contadores Regressivos ---
 
+// Inicia o contador com a duração especificada
 void TimeManager::startCountdown(TimerID id, unsigned long duration) {
     _timers[id].duration = duration;
     _timers[id].startTime = millis();
     _timers[id].active = true;
 }
 
+// Reinicia o contador
 void TimeManager::resetCountdown(TimerID id) {
     _timers[id].active = false;
 }
 
+// Verifica se o contador está ativo
 bool TimeManager::isCountdownActive(TimerID id) const {
     if (_timers.count(id)) { // Verifica se a chave/ID existe no mapa
         return _timers.at(id).active;
@@ -82,6 +85,7 @@ bool TimeManager::isCountdownActive(TimerID id) const {
     return false;
 }
 
+// Verifica se o contador expirou
 bool TimeManager::isCountdownExpired(TimerID id) const {
     if (!isCountdownActive(id)) {
         return false;
@@ -90,6 +94,7 @@ bool TimeManager::isCountdownExpired(TimerID id) const {
     return (millis() - _timers.at(id).startTime >= _timers.at(id).duration);
 }
 
+// Retorna a string formatada "MM:SS" do tempo restante
 String TimeManager::getCountdownString(TimerID id) const {
     if (!isCountdownActive(id)) {
         return "";
@@ -114,6 +119,7 @@ String TimeManager::getCountdownString(TimerID id) const {
     return String(buffer);
 }
 
+// --- Implementação do Uptime ---
 String TimeManager::getUptimeString() {
     // Pega o tempo total em milissegundos desde que o dispositivo ligou
     unsigned long totalSeconds = millis() / 1000;

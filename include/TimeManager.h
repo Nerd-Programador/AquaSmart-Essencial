@@ -30,11 +30,11 @@ public:
     String getFormattedTime();
     unsigned long getEpochTime();
     
-    // Novas funções para tempo local
+    /*/ Novas funções para tempo local
     unsigned long getLocalEpochTime();
     int getLocalHour();
     int getLocalMinute();
-    String getLocalFormattedTime();
+    String getLocalFormattedTime();*/
 
     String getUptimeString();
     bool shouldLogNewHour();

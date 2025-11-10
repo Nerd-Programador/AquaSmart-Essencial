@@ -53,7 +53,7 @@ struct WeatherSettings {
     unsigned long sunset = 0;
 };
 
-// A struct principal que une todas as outras (nenhuma mudança aqui)
+// A struct principal que une todas as outras
 struct Settings {
     String profile = "custom";
     TemperatureSettings temperature;
@@ -65,7 +65,7 @@ struct Settings {
 
 
 // =================================================================
-// 2. ENUMS E CONSTANTES DE HARDWARE (Nenhuma mudança aqui)
+// 2. ENUMS E CONSTANTES DE HARDWARE
 // =================================================================
 
 // Origem do comando para controlar overrides
